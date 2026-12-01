@@ -24,7 +24,7 @@ def build_workspace(day:int, year:int):
     
     text = response.text if response.status_code == 200 else ""
     with open(f"./{str(dirpath)}/input.txt", "w") as input_file, open(f"./{str(dirpath)}/day_{day}.py", "w") as solution_file:
-        input_file.write(text)
+        input_file.write(text.strip())
         solution_file.write(f'''#!/usr/bin/python3
 # edit the line above to the appropriate path if required
                                                      
