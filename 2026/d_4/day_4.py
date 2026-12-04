@@ -1,8 +1,13 @@
 #!/usr/bin/python3
 # edit the line above to the appropriate path if required
 
-def solve(barcode:str):   
-    for width in range(1, len(barcode)+1):
+def solve(barcode:str):
+    char_set = set(barcode) - set("?")
+    
+    if len(char_set) <= 1:
+        return 1
+       
+    for width in range(2, len(barcode)):
         done = True
         inst = {_: set() for _ in range(width)}
         for i in range(len(barcode)):
@@ -12,10 +17,13 @@ def solve(barcode:str):
         for v in inst.values():
             if len(v) > 1:
                 done = False
+                break
 
         if done:
             return len(inst)
-            
+
+    return len(barcode)
+
     
 if __name__ == "__main__":
     with open("input.txt", "r") as file:
