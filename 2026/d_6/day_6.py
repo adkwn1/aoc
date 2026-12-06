@@ -2,7 +2,7 @@
 # edit the line above to the appropriate path if required
                                                      
 
-E={}
+E = {}
 A = (47, 30)
 B = (29, 59)
 C = (56, 35)
