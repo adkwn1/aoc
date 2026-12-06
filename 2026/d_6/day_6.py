@@ -1,28 +1,14 @@
 #!/usr/bin/python3
 # edit the line above to the appropriate path if required
                                                      
-def prune(edges:dict, nodes:list):
-    for n in nodes:
-        for v in edges.values():
-            if n in v:
-                v.remove(n)
-        del edges[n]
 
-    return edges
+E={}
+A = (47, 30)
+B = (29, 59)
+C = (56, 35)
 
 
-def solve(edges:dict):
-    while len(edges) > 1:
-        nodes = []
-        for k, v in edges.items():
-            if len(v) <= 3:
-                nodes.append(k)
-        edges = prune(edges, nodes)
-
-    return next(iter(edges))
-
-
-def get_dist(edges:dict, start:str, end:str):
+def get_dist(start:str, end:str):
     q = [(start, 0)]
     visited = set()
 
@@ -34,7 +20,7 @@ def get_dist(edges:dict, start:str, end:str):
             continue
         
         visited.add(curr)
-        for v in edges.get(curr):      
+        for v in E.get(curr):      
             q.append((v, dist + 1))
 
     return 0
@@ -44,7 +30,7 @@ def manhattan_dist(a, b) -> int:
     return abs(a[0]-b[0]) + abs(a[1]-b[1])
 
 
-def get_diamond(c, dist) -> set:
+def make_diamond(c, dist) -> set:
     coords = set()
     for x in range(c[0]-dist, c[0]+dist+1):
         for y in range(c[1]-dist, c[1]+dist+1):
@@ -53,61 +39,76 @@ def get_diamond(c, dist) -> set:
     return coords
 
 
-def solve2(edges:dict):
-    A = (47, 30)
-    B = (29, 59)
-    C = (56, 35)
-
-    corners = set()
-    for v, e in edges.items():
-        if len(e) == 2:
-            corners.add(v)
-
-    corner_sets = {}
-    for c in list(corners):
-        corner_sets[c] = set()
-        dA = get_dist(edges, "1", c)
-        dB = get_dist(edges, "2", c)
-        dC = get_dist(edges, "3", c)
-        diamond_set = get_diamond(A, dA) & get_diamond(B, dB) & get_diamond(C, dC)
+def get_xing_coords(points:list) -> dict:
+    results = {}
+    for p in points:
+        results[p] = set()
+        dA = get_dist("1", p)
+        dB = get_dist("2", p)
+        dC = get_dist("3", p)
+        diamond_set = make_diamond(A, dA) & make_diamond(B, dB) & make_diamond(C, dC)
         for x, y in diamond_set:
             if (manhattan_dist((x, y), A) == dA) and (manhattan_dist((x, y), B) == dB) and (manhattan_dist((x, y), C) == dC):
-                corner_sets[c].add((x, y))
+                results[p].add((x, y))
 
-    side_dist = get_dist(edges, "112", "451")
-    X1 = None
-    X2 = None
+    return results
 
-    for x, y in corner_sets.get("112"):
-        for a, b in corner_sets.get("451"):
-            if x==a or y==b and manhattan_dist((x, y), (a, b)) == side_dist:
-                X1 = (x, y)
-                X2 = (a, b)
 
-    dA = get_dist(edges, "1", "2026")
-    dB = get_dist(edges, "2", "2026")
-    dC = get_dist(edges, "3", "2026")
-    diamond_set = get_diamond(A, dA) & get_diamond(B, dB) & get_diamond(C, dC)
-    possibles = set()
-    for x, y in diamond_set:
-        if (manhattan_dist((x, y), A) == dA) and (manhattan_dist((x, y), B) == dB) and (manhattan_dist((x, y), C) == dC):
-            possibles.add((x, y))
+def solve() -> None|tuple[str, set]:
+    corners = []
+    for v, e in E.items():
+        if len(e) == 2:
+            corners.append(v)
 
-    for x, y in possibles:
-        if (manhattan_dist((x, y), X1) == get_dist(edges, "2026", "112")) and (manhattan_dist((x, y), X2) == get_dist(edges, "2026", "451")):
-            print(x, y)
+    c1, c2, c3, c4 = corners
+    for v in E.keys():
+        if v not in corners:
+            d = get_dist(c1, v)
+            if get_dist(c2, v) != d:
+                continue
+            elif get_dist(c3, v) != d:
+                continue
+            elif get_dist(c4, v) != d:
+                continue
+            else:
+                return v, corners
+    
+    return None
 
-    return None        
+
+def solve2(corners:set):
+    corner_coords = get_xing_coords(corners)
+    possibles = get_xing_coords(["2026"])
+    side_len = int(len(E)**0.5) - 1
+
+    c1 = c2 = None
+    for i in range(4):
+        for j in range(i+1, 4):
+            if get_dist(corners[i], corners[j]) == side_len:
+                c1 = corners[i]
+                c2 = corners[j]
+                break
+        if c1 and c2:
+            break    
+
+    for x, y in corner_coords.get(c1):
+        for a, b in corner_coords.get(c2):
+            if x==a or y==b and manhattan_dist((x, y), (a, b)) == side_len:
+                for D in possibles["2026"]:
+                    if (manhattan_dist(D, (x, y)) == get_dist("2026", c1)) and (manhattan_dist(D, (a, b)) == get_dist("2026", c2)):
+                        return D
+                    
+    return None
           
                             
 if __name__ == "__main__":
     with open("input.txt", "r") as file:
-        edges = {}
         for line in file:
             v, e = line.split("-")
-            edges[v] = edges.get(v, []) + [_.strip() for _ in e.split(",")]
+            E[v] = E.get(v, []) + [_.strip() for _ in e.split(",")]
             for u in e.split(","):
-                edges[u.strip()] = edges.get(u.strip(), []) + [v]
+                E[u.strip()] = E.get(u.strip(), []) + [v]
 
-    #print(f"Part 1: {solve(edges.copy())}")
-    print(f"Part 2: {solve2(edges)}")
+    center, corners = solve()
+    print(f"Part 1: {center}")
+    print(f"Part 2: {solve2(corners)}")
